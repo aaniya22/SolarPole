@@ -10591,7 +10591,7 @@ ${systemContext}`,
         // PDF REPORT GENERATION
         // ============================================
         async function generatePDFReport() {
-            if (!drawnLayer || roofArea === 0) {
+            if (!drawnLayer || roofArea === 0 || document.getElementById("netCost").textContent === "--") {
                 showStatus(
                     "Draw a roof and calculate solar potential first",
                     "warning",
@@ -10873,28 +10873,20 @@ ${systemContext}`,
                 ensureSpace(55);
                 sectionTitle("Financial Analysis");
 
-                const electricityRate = 7.5;
-                const annualSavings = annualProduction * electricityRate;
-                const paybackYears = sizing.systemCostINR / annualSavings;
-                const profit25yr = annualSavings * 25 - sizing.systemCostINR;
-                const roi = (annualSavings / sizing.systemCostINR) * 100;
+                // Read the on-screen results so the report matches the dashboard.
+                // The built-in PDF font has no rupee sign, so it is written as "Rs".
+                const pdfText = (value) => value.trim().replace("₹", "Rs ");
+                const shown = (id) => pdfText(document.getElementById(id).textContent);
+                const subsidyApplied = document.getElementById("subsidyToggle").checked;
 
-                // Financial table
                 const tableData = [
-                    [
-                        "System Cost",
-                        `₹${Math.round(sizing.systemCostINR).toLocaleString("en-IN")}`,
-                    ],
-                    [
-                        "Annual Savings",
-                        `₹${Math.round(annualSavings).toLocaleString("en-IN")}`,
-                    ],
-                    ["Payback Period", `${paybackYears.toFixed(1)} years`],
-                    [
-                        "25-Year Profit",
-                        `₹${Math.round(profit25yr).toLocaleString("en-IN")}`,
-                    ],
-                    ["Annual ROI", `${roi.toFixed(1)}%`],
+                    ["System Cost", shown("systemCost")],
+                    ["PM Surya Ghar Subsidy", subsidyApplied ? "Applied" : "Not applied"],
+                    ["Net Cost", shown("netCost")],
+                    ["Annual Savings", shown("annualSavings")],
+                    ["Payback Period", shown("paybackPeriod")],
+                    ["25-Year Profit", shown("totalProfit")],
+                    ["Annual ROI", shown("roiPercent")],
                 ];
 
                 doc.setFontSize(10);
@@ -10911,6 +10903,24 @@ ${systemContext}`,
                 });
 
                 yPos += 4;
+
+                if (subsidyApplied) {
+                    const lines = Array.from(
+                        document.getElementById("subsidyComparison").rows,
+                        (row) => {
+                            const [label, before, after] = Array.from(row.cells, (cell) => pdfText(cell.textContent));
+                            return `${label}: ${before} before subsidy, ${after} after`;
+                        },
+                    );
+                    lines.push(document.getElementById("subsidyInfo").textContent);
+                    lines.push("Subsidy rules change. Confirm eligibility and amount on the official portal or with your DISCOM before deciding.");
+                    const wrapped = doc.splitTextToSize(lines.join("\n"), pageWidth - 2 * margin - 10);
+                    ensureSpace(wrapped.length * 5 + 6);
+                    doc.setFont("helvetica", "normal");
+                    doc.setTextColor(...darkColor);
+                    doc.text(wrapped, margin + 5, yPos + 4);
+                    yPos += wrapped.length * 5 + 6;
+                }
 
                 // Environmental Impact
                 ensureSpace(30);
