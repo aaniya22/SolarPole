@@ -5366,6 +5366,24 @@
                             <span class="result-label"><i class="fas fa-wallet"></i> Net Cost</span>
                             <span class="result-value highlight" id="netCost">--</span>
                         </div>
+                        <div class="result-item">
+                            <label class="result-label" for="subsidyToggle">Apply PM Surya Ghar subsidy (residential)</label>
+                            <input type="checkbox" id="subsidyToggle" />
+                        </div>
+                        <div id="subsidyFields" hidden>
+                            <div class="result-item">
+                                <label class="result-label" for="subsidyState">State / UT</label>
+                                <select id="subsidyState">
+                                    <option value="">Other state / UT</option>
+                                </select>
+                            </div>
+                            <div class="result-item">
+                                <label class="result-label" for="subsidyAmount">Subsidy (₹)</label>
+                                <input type="number" id="subsidyAmount" min="0" step="100" />
+                            </div>
+                            <small id="subsidyInfo"></small>
+                            <small>Subsidy rules change. Confirm eligibility and amount on the official portal or with your DISCOM before deciding.</small>
+                        </div>
                     </div>
 
                     <div class="card">
@@ -5596,6 +5614,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.0.0/jspdf.umd.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <script src="azimuth.js"></script>
+    <script src="subsidy.js"></script>
 
     <script>
         const languageSelect = document.getElementById("languageSelect");
@@ -6103,12 +6122,67 @@
             );
         }
 
+        let subsidyScheme = null;
+        let subsidyOverridden = false;
+
+        // Returns 0 when the toggle is off, so results match the unsubsidised model.
+        function getSubsidyINR(systemSizeKW, systemCostINR) {
+            if (!subsidyScheme || !document.getElementById("subsidyToggle").checked) return 0;
+            const amountInput = document.getElementById("subsidyAmount");
+            if (!subsidyOverridden) {
+                const state = document.getElementById("subsidyState").value;
+                amountInput.value = window.SolarPoleSubsidy.calculateSubsidy(subsidyScheme, systemSizeKW, state);
+            }
+            // Net cost stays above zero because payback and ROI divide by it.
+            return Math.min(Math.max(0, Number(amountInput.value) || 0), systemCostINR - 1);
+        }
+
+        async function initSubsidyControls() {
+            const toggle = document.getElementById("subsidyToggle");
+            try {
+                const response = await fetch("data/subsidies.json");
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                [subsidyScheme] = (await response.json()).schemes;
+            } catch (error) {
+                console.error("Could not load subsidy data:", error);
+                toggle.disabled = true;
+                return;
+            }
+
+            const stateSelect = document.getElementById("subsidyState");
+            subsidyScheme.specialCategoryStates.forEach((state) => stateSelect.add(new Option(state, state)));
+
+            const verified = new Date(subsidyScheme.lastVerified);
+            const staleAfter = new Date(verified);
+            staleAfter.setMonth(staleAfter.getMonth() + 6);
+            const notes = [`Last verified: ${subsidyScheme.lastVerified}`];
+            if (new Date() > staleAfter) notes.push("This data is over 6 months old");
+            if (new Date() > new Date(subsidyScheme.validUntil)) notes.push(`The scheme period ended on ${subsidyScheme.validUntil}`);
+            document.getElementById("subsidyInfo").textContent = notes.join(". ") + ".";
+
+            const refresh = () => {
+                document.getElementById("subsidyFields").hidden = !toggle.checked;
+                if (roofArea > 0) scheduleCalculate();
+            };
+            const resetAmount = () => {
+                subsidyOverridden = false;
+                refresh();
+            };
+            toggle.addEventListener("change", resetAmount);
+            stateSelect.addEventListener("change", resetAmount);
+            document.getElementById("subsidyAmount").addEventListener("change", (event) => {
+                subsidyOverridden = event.target.value !== "";
+                refresh();
+            });
+        }
+        initSubsidyControls();
+
         function computeSystemFromPanelCount(panelCount) {
             const panelWattage = 550; // Modern high-efficiency panels
             const systemSizeKW = (panelCount * panelWattage) / 1000;
             const costPerWattINR = 48; // Optimized India pricing 2026 (competitive market, ₹/W all-in)
             const systemCostINR = systemSizeKW * 1000 * costPerWattINR;
-            const netCostINR = systemCostINR;
+            const netCostINR = systemCostINR - getSubsidyINR(systemSizeKW, systemCostINR);
             return { systemSizeKW, systemCostINR, netCostINR, panelWattage };
         }
 
@@ -9364,7 +9438,7 @@
                     Math.round(kWh),
                 );
                 createMonthlyChart(monthlyProductionKWh, 1); // Pass 1 as multiplier since data is already in kWh
-                createSavingsChart(annualSavingsINR, systemCostINR);
+                createSavingsChart(annualSavingsINR, netCostINR);
 
                 await getAIAnalysis({
                     location: document.getElementById("addressInput").value || "India",
@@ -9373,7 +9447,7 @@
                     panelCount,
                     peakSunHours,
                     annualProduction,
-                    systemCost: systemCostINR,
+                    systemCost: netCostINR,
                     paybackYears,
                     avgTemp,
                     coveragePercent,
