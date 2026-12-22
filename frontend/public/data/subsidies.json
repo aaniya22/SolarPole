@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "schemes": [
+    {
+      "id": "central-pm-surya-ghar",
+      "name": "PM Surya Ghar: Muft Bijli Yojana",
+      "level": "central",
+      "appliesTo": { "category": "residential", "states": "all" },
+      "specialCategoryStates": [
+        "Uttarakhand", "Himachal Pradesh", "Jammu and Kashmir", "Ladakh",
+        "Arunachal Pradesh", "Assam", "Manipur", "Meghalaya", "Mizoram",
+        "Nagaland", "Sikkim", "Tripura",
+        "Andaman and Nicobar Islands", "Lakshadweep"
+      ],
+      "bands": [
+        { "fromKw": 0, "toKw": 2, "perKwInr": { "general": 30000, "special": 33000 } },
+        { "fromKw": 2, "toKw": 3, "perKwInr": { "general": 18000, "special": 19800 } }
+      ],
+      "capInr": { "general": 78000, "special": 85800 },
+      "eligibilityNotes": [
+        "Residential grid-connected system with a DISCOM consumer number",
+        "Vendor registered on the National Portal",
+        "Domestically manufactured modules and cells (DCR)"
+      ],
+      "stackable": true,
+      "validUntil": "2027-03-31",
+      "source": "https://mnre.gov.in/static/uploads/2025/08/f20f6d61628866e66b612810b49abd78.pdf",
+      "lastVerified": "2026-12-22"
+    }
+  ]
+}
