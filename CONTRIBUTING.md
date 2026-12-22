@@ -136,3 +136,11 @@ Be kind and respectful. Give constructive feedback, assume good intent, and help
 ## 📄 License
 
 By contributing, you agree your work is released under the project's [LICENSE](LICENSE).
+
+## Updating subsidy data
+
+Subsidy rates live in `frontend/public/data/subsidies.json`.
+
+1. Take every figure from the official MNRE or state government order, not from blogs or memory.
+2. Update `source`, `lastVerified` and `validUntil` along with the figures.
+3. Run `node scripts/validate-subsidies.mjs` and `node --test frontend/subsidy.test.cjs`.
