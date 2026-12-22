@@ -5381,6 +5381,12 @@
                                 <label class="result-label" for="subsidyAmount">Subsidy (₹)</label>
                                 <input type="number" id="subsidyAmount" min="0" step="100" />
                             </div>
+                            <table style="width: 100%; text-align: right">
+                                <thead>
+                                    <tr><th></th><th>Before subsidy</th><th>After subsidy</th></tr>
+                                </thead>
+                                <tbody id="subsidyComparison"></tbody>
+                            </table>
                             <small id="subsidyInfo"></small>
                             <small>Subsidy rules change. Confirm eligibility and amount on the official portal or with your DISCOM before deciding.</small>
                         </div>
@@ -9271,6 +9277,20 @@
                     return isFinite(rate) && rate > -1 ? rate : 0;
                 }
                 const irr = calcIRR(yearCashFlows, 0.1);
+
+                // Only the upfront cost differs, so "before" needs no second model run.
+                const subsidyINR = systemCostINR - netCostINR;
+                const irrBefore = calcIRR([-systemCostINR, ...yearCashFlows.slice(1)], 0.1);
+                const rupees = (value) => `₹${Math.round(value).toLocaleString("en-IN")}`;
+                const comparison = [
+                    ["Payback", `${(systemCostINR / annualSavingsINR).toFixed(1)} years`, `${paybackYears.toFixed(1)} years`],
+                    ["ROI", `${((annualSavingsINR / systemCostINR) * 100).toFixed(1)}%`, `${roiPercent.toFixed(1)}%`],
+                    ["NPV", rupees(npv - subsidyINR), rupees(npv)],
+                    ["IRR", `${(irrBefore * 100).toFixed(1)}%`, `${(irr * 100).toFixed(1)}%`],
+                ];
+                document.getElementById("subsidyComparison").innerHTML = comparison
+                    .map(([label, before, after]) => `<tr><th>${label}</th><td>${before}</td><td>${after}</td></tr>`)
+                    .join("");
 
                 const coveragePercent = Math.min(
                     100,
