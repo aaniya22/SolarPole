@@ -11028,6 +11028,10 @@ ${systemContext}`,
                 doc.setTextColor(...grayColor);
                 doc.text("Name / Signature", pageWidth - 75, signatureTop + 18);
 
+                if (lastCalcResult) {
+                    window.SolarPoleBreakdownView.appendToPdf(doc, lastCalcResult, { margin, bottom: footerTop - 5 });
+                }
+
                 // Footer on every page.
                 const totalPages = doc.internal.getNumberOfPages();
                 for (let page = 1; page <= totalPages; page += 1) {
