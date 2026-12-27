@@ -13,3 +13,9 @@ test("monthly rows sum exactly to the headline annual energy", () => {
     const rows = reconcileMonths(months, 4757.49);
     assert.strictEqual(rows.reduce((sum, row) => sum + row.kwh, 0), 4757);
 });
+
+test("NPV discounts each cash-flow year and leaves year 0 as is", () => {
+    const cashflow = [{ year: 0, net: -1000 }, { year: 1, net: 540 }, { year: 2, net: 583.2 }];
+    const npv = context.window.SolarPoleBreakdown.npvFromCashflow(cashflow, 0.08);
+    assert.ok(Math.abs(npv - 0) < 1e-9);
+});

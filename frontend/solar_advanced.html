@@ -9181,7 +9181,7 @@
                     });
                     totalLifetimeSavings += yearSavings;
                     totalLifetimeEnergy += yearEnergy;
-                    npv += netYearCashFlow / Math.pow(1 + discountRate, year);
+                    
 
                     // LCOE components
                     totalDiscountedCosts +=
@@ -9228,6 +9228,7 @@
                     }
                     return isFinite(rate) && rate > -1 ? rate : 0;
                 }
+                npv = window.SolarPoleBreakdown.npvFromCashflow(cashflow, discountRate);
                 const irr = calcIRR(yearCashFlows, 0.1);
 
                 lastCalcResult = {

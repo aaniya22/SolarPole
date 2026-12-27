@@ -16,6 +16,11 @@ function reconcileMonths(months, annualKwh) {
     });
 }
 
+// Year 0 is the upfront cost, so it is not discounted.
+function npvFromCashflow(cashflow, discountRate) {
+    return cashflow.reduce((total, row) => total + row.net / Math.pow(1 + discountRate, row.year), 0);
+}
+
 if (typeof window !== "undefined") {
-    window.SolarPoleBreakdown = { reconcileMonths };
+    window.SolarPoleBreakdown = { reconcileMonths, npvFromCashflow };
 }
