@@ -9096,16 +9096,7 @@
                 // Slab 1: 0-200 units → ₹3.0, Slab 2: 201-400 → ₹4.5, Slab 3: 401-800 → ₹6.5, Slab 4: 800+ → ₹8.0
                 function calcTieredRate(annualKWh) {
                     const monthly = annualKWh / 12;
-                    let cost = 0;
-                    if (monthly <= 200) {
-                        cost = monthly * 3.0;
-                    } else if (monthly <= 400) {
-                        cost = 200 * 3.0 + (monthly - 200) * 4.5;
-                    } else if (monthly <= 800) {
-                        cost = 200 * 3.0 + 200 * 4.5 + (monthly - 400) * 6.5;
-                    } else {
-                        cost = 200 * 3.0 + 200 * 4.5 + 400 * 6.5 + (monthly - 800) * 8.0;
-                    }
+                    const cost = window.SolarPoleBreakdown.slabCharges(monthly).reduce((sum, slab) => sum + slab.amount, 0);
                     return (cost * 12) / annualKWh; // Effective blended rate
                 }
                 const effectiveRate = calcTieredRate(6000); // Blended rate for typical urban household
@@ -9232,6 +9223,16 @@
                 const irr = calcIRR(yearCashFlows, 0.1);
 
                 lastCalcResult = {
+                    tariff: {
+                        usage: avgAnnualUsage / 12,
+                        slabs: window.SolarPoleBreakdown.slabCharges(avgAnnualUsage / 12),
+                        effectiveRate,
+                        selfUsed: energySelfConsumed / 12,
+                        exported: energyExported / 12,
+                        exportRate: exportRateINR,
+                        exportCredit: incomeFromExport / 12,
+                        saved: savingsFromConsumption / 12,
+                    },
                     inputs: {
                         "Roof area": `${roofArea.toFixed(1)} m²`,
                         "Panels": `${panelCount} × 550 W (${systemSizeKW} kW)`,

@@ -29,6 +29,18 @@ function distanceKm(lat1, lon1, lat2, lon2) {
     return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
+// Monthly domestic slabs as [upper limit in units, rate in rupees].
+const SLABS = [[200, 3.0], [400, 4.5], [800, 6.5], [Infinity, 8.0]];
+
+function slabCharges(monthlyUnits) {
+    let lower = 0;
+    return SLABS.map(([upper, rate]) => {
+        const units = Math.max(0, Math.min(monthlyUnits, upper) - lower);
+        lower = upper;
+        return { units, rate, amount: units * rate };
+    });
+}
+
 if (typeof window !== "undefined") {
-    window.SolarPoleBreakdown = { reconcileMonths, npvFromCashflow, distanceKm };
+    window.SolarPoleBreakdown = { reconcileMonths, npvFromCashflow, distanceKm, slabCharges };
 }

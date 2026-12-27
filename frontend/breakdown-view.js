@@ -16,7 +16,7 @@ function tableHtml(headings, rows) {
         <tbody>${rows.map((row) => cells("td", row)).join("")}</tbody></table></div>`;
 }
 
-function breakdownHtml({ inputs, headline, monthly, cashflow }) {
+function breakdownHtml({ inputs, tariff, headline, monthly, cashflow }) {
     const months = monthly.map(({ month, g, factors, adjustment, kwh }) => {
         const other = factors.dust * factors.soiling * factors.firstYearDegradation *
             factors.humidity * factors.azimuth;
@@ -35,6 +35,16 @@ function breakdownHtml({ inputs, headline, monthly, cashflow }) {
         <h4>Energy by month (total ${indian(headline.annualKwh)} kWh)</h4>
         ${tableHtml(["Month", "G (kWh/m²/day)", "Temp", "Cloud", "Shading", "Tilt", "Other losses",
             "Model adjustment", "Energy (kWh)"], months)}
+        <h4>Tariff and savings, average month</h4>
+        ${tableHtml(["Slab units", "Rate (₹)", "Charge (₹)"], tariff.slabs.filter((slab) => slab.units > 0)
+            .map((slab) => [indian(slab.units), indian(slab.rate, 2), indian(slab.amount)]))}
+        <ul>
+            <li>Bill before solar, ${indian(tariff.usage)} units: ₹${indian(tariff.usage * tariff.effectiveRate)}</li>
+            <li>Solar used at home: ${indian(tariff.selfUsed)} units × ₹${indian(tariff.effectiveRate, 2)} = ₹${indian(tariff.saved)} saved</li>
+            <li>Bill after solar: ₹${indian(tariff.usage * tariff.effectiveRate - tariff.saved)}</li>
+            <li>Export credit: ${indian(tariff.exported)} units × ₹${indian(tariff.exportRate, 2)} = ₹${indian(tariff.exportCredit)}</li>
+            <li>Total benefit: ₹${indian(tariff.saved + tariff.exportCredit)} a month</li>
+        </ul>
         <h4>25-year cash flow</h4>
         ${tableHtml(["Year", "Energy (kWh)", "Degradation", "Tariff (₹/kWh)", "Savings (₹)",
             "Maintenance (₹)", "Net (₹)", "Cumulative (₹)"], years)}

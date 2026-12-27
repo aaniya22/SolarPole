@@ -19,3 +19,8 @@ test("NPV discounts each cash-flow year and leaves year 0 as is", () => {
     const npv = context.window.SolarPoleBreakdown.npvFromCashflow(cashflow, 0.08);
     assert.ok(Math.abs(npv - 0) < 1e-9);
 });
+
+test("500 units are charged across three slabs", () => {
+    const slabs = context.window.SolarPoleBreakdown.slabCharges(500);
+    assert.strictEqual(slabs.reduce((sum, slab) => sum + slab.amount, 0), 2150);
+});
