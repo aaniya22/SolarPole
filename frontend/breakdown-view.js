@@ -1,0 +1,55 @@
+/**
+ * Draws the "How was this calculated?" section from the calculator's result.
+ */
+"use strict";
+
+const README_LINK = "https://github.com/Monoartiam99/SolarPole#%EF%B8%8F-calculation-model--assumptions";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const indian = (value, digits = 0) =>
+    value.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+function tableHtml(headings, rows) {
+    const cells = (tag, values) => `<tr>${values.map((value) => `<${tag}>${value}</${tag}>`).join("")}</tr>`;
+    return `<div style="overflow-x: auto"><table style="width: 100%; text-align: right; font-size: 0.8rem">
+        <thead>${cells("th", headings)}</thead>
+        <tbody>${rows.map((row) => cells("td", row)).join("")}</tbody></table></div>`;
+}
+
+function breakdownHtml({ headline, monthly, cashflow }) {
+    const months = monthly.map(({ month, g, factors, adjustment, kwh }) => {
+        const other = factors.dust * factors.soiling * factors.firstYearDegradation *
+            factors.humidity * factors.azimuth;
+        const shown = [factors.temperature, factors.cloud, factors.shading, factors.tilt, other, adjustment];
+        return [MONTHS[month - 1], indian(g, 2), ...shown.map((value) => indian(value, 3)), indian(kwh)];
+    });
+    const years = cashflow.map((row) => row.year === 0
+        ? [0, "-", "-", "-", "-", "-", indian(row.net), indian(row.cumulative)]
+        : [row.year, indian(row.energy), indian(row.degradation, 3), indian(row.tariff, 2),
+            indian(row.savings), indian(row.maintenance), indian(row.net), indian(row.cumulative)]);
+
+    return `<summary>How was this calculated?</summary>
+        <p><a href="${README_LINK}" target="_blank" rel="noopener">Formulas and assumptions</a></p>
+        <h4>Energy by month (total ${indian(headline.annualKwh)} kWh)</h4>
+        ${tableHtml(["Month", "G (kWh/m²/day)", "Temp", "Cloud", "Shading", "Tilt", "Other losses",
+            "Model adjustment", "Energy (kWh)"], months)}
+        <h4>25-year cash flow</h4>
+        ${tableHtml(["Year", "Energy (kWh)", "Degradation", "Tariff (₹/kWh)", "Savings (₹)",
+            "Maintenance (₹)", "Net (₹)", "Cumulative (₹)"], years)}
+        <p>NPV: ₹${indian(headline.npv)}. IRR: ${indian(headline.irr * 100, 1)}%.
+        Payback (net cost ÷ first-year savings): ${indian(headline.paybackYears, 1)} years.</p>`;
+}
+
+function renderBreakdown(result) {
+    let section = document.getElementById("calcBreakdown");
+    if (!section) {
+        section = document.createElement("details");
+        section.id = "calcBreakdown";
+        document.getElementById("main-tab-financial").append(section);
+    }
+    section.innerHTML = breakdownHtml(result);
+}
+
+if (typeof window !== "undefined") {
+    window.SolarPoleBreakdownView = { breakdownHtml, renderBreakdown };
+}

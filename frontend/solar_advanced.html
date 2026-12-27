@@ -5596,6 +5596,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.0.0/jspdf.umd.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
     <script src="azimuth.js"></script>
+    <script src="breakdown.js"></script>
+    <script src="breakdown-view.js"></script>
 
     <script>
         const languageSelect = document.getElementById("languageSelect");
@@ -8787,6 +8789,8 @@
                 metricEnergy.textContent = `${gridOffset.toFixed(0)}%`;
         }
 
+        let lastCalcResult = null;
+
         async function calculateSolar() {
             if (isCalculating) return; // prevent concurrent runs
             if (roofArea === 0) {
@@ -8983,6 +8987,7 @@
                     azimuthDerating;
 
                 // Calculate monthly production with advanced India seasonal factors
+                const monthlyDetails = [];
                 const monthlyProductionData = monthlyIrradiance.map((irr, index) => {
                     const daysInMonth = [
                         31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
@@ -9029,6 +9034,22 @@
                         humidityDerating *
                         tiltDerating *
                         azimuthDerating;
+                    monthlyDetails.push({
+                        month: index + 1,
+                        g: monthlyIrr,
+                        factors: {
+                            temperature: monthlyTempDerating,
+                            cloud: cloudDerating,
+                            dust: monthlyDustDerating,
+                            soiling: soilingFactor,
+                            firstYearDegradation: degradationFirstYear,
+                            shading: 1 - shadingLoss,
+                            humidity: humidityDerating,
+                            tilt: tiltDerating,
+                            azimuth: azimuthDerating,
+                        },
+                        rawKwh: monthlyEnergy,
+                    });
                     return monthlyEnergy;
                 });
 
@@ -9129,6 +9150,7 @@
                 let npv = -netCostINR;
                 const yearCashFlows = []; // For IRR
                 yearCashFlows.push(-netCostINR);
+                const cashflow = [{ year: 0, net: -netCostINR, cumulative: -netCostINR }];
 
                 for (let year = 1; year <= systemLifetimeYears; year++) {
                     const degradationFactor = Math.pow(1 - annualDegradation, year - 1);
@@ -9147,6 +9169,16 @@
                     const netYearCashFlow = yearCashFlow - inverterReplacement;
 
                     yearCashFlows.push(netYearCashFlow);
+                    cashflow.push({
+                        year,
+                        energy: yearEnergy,
+                        degradation: degradationFactor,
+                        tariff: effectiveRate * inflationFactor,
+                        savings: yearSavings,
+                        maintenance: maintenanceCost + inverterReplacement,
+                        net: netYearCashFlow,
+                        cumulative: cashflow[year - 1].cumulative + netYearCashFlow,
+                    });
                     totalLifetimeSavings += yearSavings;
                     totalLifetimeEnergy += yearEnergy;
                     npv += netYearCashFlow / Math.pow(1 + discountRate, year);
@@ -9197,6 +9229,13 @@
                     return isFinite(rate) && rate > -1 ? rate : 0;
                 }
                 const irr = calcIRR(yearCashFlows, 0.1);
+
+                lastCalcResult = {
+                    headline: { annualKwh: Math.round(annualProduction), paybackYears, npv, irr },
+                    monthly: window.SolarPoleBreakdown.reconcileMonths(monthlyDetails, annualProduction),
+                    cashflow,
+                };
+                window.SolarPoleBreakdownView.renderBreakdown(lastCalcResult);
 
                 const coveragePercent = Math.min(
                     100,
