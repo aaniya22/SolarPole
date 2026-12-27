@@ -16,7 +16,7 @@ function tableHtml(headings, rows) {
         <tbody>${rows.map((row) => cells("td", row)).join("")}</tbody></table></div>`;
 }
 
-function breakdownHtml({ headline, monthly, cashflow }) {
+function breakdownHtml({ inputs, headline, monthly, cashflow }) {
     const months = monthly.map(({ month, g, factors, adjustment, kwh }) => {
         const other = factors.dust * factors.soiling * factors.firstYearDegradation *
             factors.humidity * factors.azimuth;
@@ -30,6 +30,8 @@ function breakdownHtml({ headline, monthly, cashflow }) {
 
     return `<summary>How was this calculated?</summary>
         <p><a href="${README_LINK}" target="_blank" rel="noopener">Formulas and assumptions</a></p>
+        <h4>Inputs used</h4>
+        <ul>${Object.entries(inputs).map(([label, value]) => `<li>${label}: ${value}</li>`).join("")}</ul>
         <h4>Energy by month (total ${indian(headline.annualKwh)} kWh)</h4>
         ${tableHtml(["Month", "G (kWh/m²/day)", "Temp", "Cloud", "Shading", "Tilt", "Other losses",
             "Model adjustment", "Energy (kWh)"], months)}

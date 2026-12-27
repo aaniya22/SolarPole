@@ -9232,6 +9232,16 @@
                 const irr = calcIRR(yearCashFlows, 0.1);
 
                 lastCalcResult = {
+                    inputs: {
+                        "Roof area": `${roofArea.toFixed(1)} m²`,
+                        "Panels": `${panelCount} × 550 W (${systemSizeKW} kW)`,
+                        "Tilt": `${userTilt}°`,
+                        "Location": `${currentLat.toFixed(4)}, ${currentLon.toFixed(4)}`,
+                        "NASA POWER grid point": `${nasaData.lat}, ${nasaData.lon} (${window.SolarPoleBreakdown.distanceKm(currentLat, currentLon, nasaData.lat, nasaData.lon).toFixed(1)} km away)`,
+                        "Panel efficiency": `${(panelEfficiency * 100).toFixed(1)}%`,
+                        "System efficiency": `${(systemEfficiency * 100).toFixed(1)}%`,
+                        "Discount rate": `${(discountRate * 100).toFixed(1)}%`,
+                    },
                     headline: { annualKwh: Math.round(annualProduction), paybackYears, npv, irr },
                     monthly: window.SolarPoleBreakdown.reconcileMonths(monthlyDetails, annualProduction),
                     cashflow,

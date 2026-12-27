@@ -21,6 +21,14 @@ function npvFromCashflow(cashflow, discountRate) {
     return cashflow.reduce((total, row) => total + row.net / Math.pow(1 + discountRate, row.year), 0);
 }
 
+// Great-circle (haversine) distance.
+function distanceKm(lat1, lon1, lat2, lon2) {
+    const radians = (degrees) => (degrees * Math.PI) / 180;
+    const a = Math.sin(radians(lat2 - lat1) / 2) ** 2 +
+        Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(radians(lon2 - lon1) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(a));
+}
+
 if (typeof window !== "undefined") {
-    window.SolarPoleBreakdown = { reconcileMonths, npvFromCashflow };
+    window.SolarPoleBreakdown = { reconcileMonths, npvFromCashflow, distanceKm };
 }
